@@ -1,0 +1,17 @@
+From: PayPal Security <service@paypa1-secure.com>
+Reply-To: recover@account-verify.xyz
+Return-Path: <bounce@mailer-blast.top>
+To: you@example.com
+Subject: URGENT: Your account has been LIMITED - verify now
+Authentication-Results: mx.example.com; spf=fail; dkim=none; dmarc=fail
+Content-Type: text/html
+
+<html><body>
+<p>Dear Customer,</p>
+<p>We detected unusual activity on your account. Your account will be suspended
+within 24 hours unless you verify your identity immediately. Failure to verify
+your account will result in permanent closure.</p>
+<p><a href="http://198.51.100.23/paypal/login">https://www.paypal.com/verify</a></p>
+<p>Please confirm your password and credit card number to restore access.</p>
+<p>PayPal Security Team</p>
+</body></html>

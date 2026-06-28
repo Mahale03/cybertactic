@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CyberTactic AI — Phishing Detector</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #141b33; --panel2: #1b2444; --line: #2a3560;
+    --text: #e7ecff; --muted: #93a0c9; --accent: #5b8cff;
+    --green: #2ecc71; --amber: #f4b740; --red: #ff5c6c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 70% -10%, #1a2550 0%, var(--bg) 55%);
+    color: var(--text); min-height: 100vh;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 80px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent), #9b5bff);
+    display: grid; place-items: center; font-size: 22px;
+  }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .3px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+  .badge {
+    margin-left: auto; font-size: 12px; padding: 6px 11px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+  }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 18px; }
+  textarea {
+    width: 100%; min-height: 180px; resize: vertical; padding: 13px;
+    background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+  }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 13px; }
+  button {
+    background: linear-gradient(135deg, var(--accent), #7a5bff); color: white;
+    border: 0; padding: 11px 20px; border-radius: 11px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  .ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 500; }
+  label.file { color: var(--muted); font-size: 13px; cursor: pointer; }
+  input[type=file] { display: none; }
+  .samples { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .samples a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .samples a:hover { text-decoration: underline; }
+
+  #result { display: none; }
+  .verdict { display: flex; gap: 18px; align-items: center; }
+  .gauge {
+    --p: 0; width: 116px; height: 116px; border-radius: 50%; flex: none;
+    background:
+      radial-gradient(closest-side, var(--panel) 70%, transparent 71%),
+      conic-gradient(var(--gcol) calc(var(--p) * 1%), #232c52 0);
+    display: grid; place-items: center; position: relative;
+  }
+  .gauge b { font-size: 30px; }
+  .gauge span { color: var(--muted); font-size: 11px; }
+  .vtext h2 { margin: 0 0 4px; font-size: 24px; }
+  .vtext p { margin: 0; color: var(--muted); font-size: 13px; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.legitimate { background: rgba(46,204,113,.15); color: var(--green); }
+  .pill.suspicious { background: rgba(244,183,64,.15); color: var(--amber); }
+  .pill.phishing { background: rgba(255,92,108,.15); color: var(--red); }
+
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 22px 0 10px; }
+  .finding { display: flex; gap: 11px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel2); margin-bottom: 9px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex: none; }
+  .dot.high { background: var(--red); } .dot.medium { background: var(--amber); }
+  .dot.low { background: var(--accent); } .dot.info { background: var(--muted); }
+  .finding .meta { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .finding .detail { font-size: 13.5px; margin-top: 2px; line-height: 1.45; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 6px 14px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .mono { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+  .llm { border-left: 3px solid var(--accent); padding-left: 14px; }
+  .empty { color: var(--muted); font-size: 13px; }
+  .err { color: var(--red); font-size: 13px; margin-top: 12px; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 34px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🛡️</div>
+    <div>
+      <h1>CyberTactic AI</h1>
+      <p class="sub">Interactive phishing-detection agent — paste an email or upload a .eml</p>
+    </div>
+    <div class="badge" id="engineBadge">checking engine…</div>
+  </header>
+
+  <div class="card">
+    <textarea id="input" placeholder="Paste raw email here (headers + body, or just the body / HTML)…"></textarea>
+    <div class="row">
+      <button id="analyzeBtn" onclick="analyze()">Analyze email</button>
+      <button class="ghost" onclick="clearAll()">Clear</button>
+      <label class="file">
+        <input type="file" id="fileInput" accept=".eml,.txt" onchange="onFile()" />
+        📎 <span id="fileLabel">Upload .eml</span>
+      </label>
+      <span class="samples">Try: <a onclick="loadSample('phish')">phishing sample</a> · <a onclick="loadSample('legit')">legit sample</a></span>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card" id="result">
+    <div class="verdict">
+      <div class="gauge" id="gauge"><div><b id="scoreNum">0</b><br><span>/ 100 risk</span></div></div>
+      <div class="vtext">
+        <h2 id="verdictText">—</h2>
+        <p><span class="pill" id="verdictPill"></span> &nbsp; <span id="engineText"></span></p>
+      </div>
+    </div>
+
+    <div id="llmBlock"></div>
+
+    <h3>Why — detected signals</h3>
+    <div id="findings"></div>
+
+    <h3>Message summary</h3>
+    <div class="kv" id="summary"></div>
+
+    <h3>Links found</h3>
+    <div id="links"></div>
+  </div>
+
+  <footer>
+    CyberTactic AI runs explainable heuristics on sender, links, attachments and content.<br>
+    Set <span class="mono">ANTHROPIC_API_KEY</span> to enable the hybrid LLM reasoning layer. For triage assistance only — always verify independently.
+  </footer>
+</div>
+
+<script>
+const SAMPLES = {
+  phish: `From: PayPal Security <service@paypa1-secure.com>
+Reply-To: recover@account-verify.xyz
+To: you@example.com
+Subject: URGENT: Your account has been LIMITED - verify now
+
+Dear Customer,
+
+We detected unusual activity. Your account will be suspended within 24 hours
+unless you verify your identity immediately. Failure to verify your account
+will result in permanent closure.
+
+<a href="http://198.51.100.23/paypal/login">https://www.paypal.com/verify</a>
+
+Please confirm your password and credit card number to restore access.
+
+PayPal Security Team`,
+  legit: `From: GitHub <noreply@github.com>
+Reply-To: noreply@github.com
+To: you@example.com
+Subject: [GitHub] A new SSH key was added to your account
+Authentication-Results: mx.example.com; spf=pass; dkim=pass; dmarc=pass
+
+Hi octocat,
+
+A new SSH key was added to your account. If you recently added this key,
+you can ignore this email. If you did not, review your security settings:
+
+<a href="https://github.com/settings/keys">https://github.com/settings/keys</a>
+
+Thanks,
+The GitHub Team`
+};
+
+async function status() {
+  try {
+    const r = await fetch('/api/status'); const d = await r.json();
+    document.getElementById('engineBadge').textContent =
+      d.llm_enabled ? '⚡ Hybrid: heuristics + LLM' : '⚙️ Heuristics only';
+  } catch { document.getElementById('engineBadge').textContent = '⚙️ Heuristics'; }
+}
+status();
+
+function loadSample(k){ document.getElementById('input').value = SAMPLES[k]; clearFile(); }
+function clearAll(){ document.getElementById('input').value=''; clearFile(); document.getElementById('result').style.display='none'; document.getElementById('err').textContent=''; }
+function clearFile(){ document.getElementById('fileInput').value=''; document.getElementById('fileLabel').textContent='Upload .eml'; }
+function onFile(){ const f=document.getElementById('fileInput').files[0]; document.getElementById('fileLabel').textContent = f? f.name : 'Upload .eml'; }
+
+const GCOL = s => s>=70 ? 'var(--red)' : s>=40 ? 'var(--amber)' : 'var(--green)';
+
+async function analyze(){
+  const err=document.getElementById('err'); err.textContent='';
+  const btn=document.getElementById('analyzeBtn'); btn.disabled=true; btn.textContent='Analyzing…';
+  try{
+    const fd=new FormData();
+    const file=document.getElementById('fileInput').files[0];
+    if(file){ fd.append('file', file); }
+    fd.append('text', document.getElementById('input').value);
+    const r=await fetch('/api/analyze',{method:'POST',body:fd});
+    const d=await r.json();
+    if(!r.ok){ err.textContent=d.error||'Something went wrong.'; return; }
+    render(d);
+  }catch(e){ err.textContent='Request failed: '+e.message; }
+  finally{ btn.disabled=false; btn.textContent='Analyze email'; }
+}
+
+function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function render(d){
+  document.getElementById('result').style.display='block';
+  const g=document.getElementById('gauge');
+  g.style.setProperty('--p', d.score); g.style.setProperty('--gcol', GCOL(d.score));
+  document.getElementById('scoreNum').textContent=d.score;
+  document.getElementById('verdictText').textContent =
+    d.verdict==='phishing'?'Likely phishing': d.verdict==='suspicious'?'Suspicious':'Looks legitimate';
+  const pill=document.getElementById('verdictPill'); pill.className='pill '+d.verdict; pill.textContent=d.verdict;
+  document.getElementById('engineText').textContent =
+    'Engine: '+d.engine + (d.llm? ' · heuristic '+d.heuristics.score+' / LLM '+d.llm.score : ' · heuristic '+d.heuristics.score);
+
+  const lb=document.getElementById('llmBlock');
+  if(d.llm){
+    lb.innerHTML = '<h3>AI analyst rationale</h3><div class="llm"><p style="margin:0 0 8px;font-size:14px;line-height:1.5">'+
+      esc(d.llm.rationale)+'</p>'+
+      (d.llm.top_signals && d.llm.top_signals.length? '<div class="empty">Top signals: '+d.llm.top_signals.map(esc).join(' · ')+'</div>':'')+
+      '</div>';
+  } else { lb.innerHTML=''; }
+
+  const f=document.getElementById('findings');
+  const items=d.heuristics.findings;
+  f.innerHTML = items.length ? items.map(x=>
+    '<div class="finding"><div class="dot '+x.severity+'"></div><div>'+
+    '<div class="meta">'+x.category+' · '+x.severity+' · +'+x.weight+'</div>'+
+    '<div class="detail">'+esc(x.detail)+'</div></div></div>').join('')
+    : '<div class="empty">No heuristic red flags detected.</div>';
+
+  const s=d.summary;
+  document.getElementById('summary').innerHTML =
+    [['From', s.from||'—'],['Display name', s.from_name||'—'],['From domain', s.from_domain||'—'],
+     ['Reply-To', s.reply_to||'—'],['Subject', s.subject||'—'],
+     ['Links / attachments', s.num_links+' / '+s.num_attachments]]
+    .map(function(kv){return '<div>'+kv[0]+'</div><div class="mono">'+esc(String(kv[1]))+'</div>';}).join('');
+
+  const l=document.getElementById('links');
+  l.innerHTML = d.links.length ? d.links.map(x=>
+    '<div class="finding"><div class="dot info"></div><div>'+
+    (x.text? '<div class="meta">text: '+esc(x.text)+'</div>':'')+
+    '<div class="detail mono">'+esc(x.href)+'</div></div></div>').join('')
+    : '<div class="empty">No links found.</div>';
+
+  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+From: GitHub <noreply@github.com>
+Reply-To: noreply@github.com
+Return-Path: <bounce@github.com>
+To: you@example.com
+Subject: [GitHub] A new SSH key was added to your account
+Authentication-Results: mx.example.com; spf=pass; dkim=pass; dmarc=pass
+Content-Type: text/html
+
+<html><body>
+<p>Hi octocat,</p>
+<p>A new SSH key was added to your account. If you recently added this key,
+you can ignore this email. If you did not, review your security settings:</p>
+<p><a href="https://github.com/settings/keys">https://github.com/settings/keys</a></p>
+<p>Thanks,<br>The GitHub Team</p>
+</body></html>
